@@ -1,0 +1,10 @@
+cell_type,<= 1,<= 2,> 2
+B_naive,7803,377,281
+B_switched_memory,1391,62,17
+B_immature,1032,31,9
+B_non-switched_memory,551,40,40
+Plasma_cell_IgA,372,69,49
+Plasma_cell_IgG,348,40,63
+B_exhausted,393,27,14
+Plasmablast,225,28,46
+Plasma_cell_IgM,95,10,9

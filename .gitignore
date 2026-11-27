@@ -1,0 +1,14 @@
+data/*
+!data/README.md
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+.venv/
+env/
+.env
+.lamin/
+*.part
+.env.*
+!.env.example
+*.pem
+*.key

@@ -1,34 +1,46 @@
-# Single-cell Transcriptomic and B-cell Receptor Repertoire Analysis of Human PBMCs
+# Single-Cell Transcriptomics, BCR Repertoire and Spatial Analysis
 
-This educational portfolio project adapts the B-cell portion of [Single-cell Best Practices](https://www.sc-best-practices.org/air-repertoire/clonotype/) to describe human B-cell populations alongside their receptor repertoire. It summarizes precomputed clonotypes and mutation annotations and displays them on an existing gene-expression UMAP. The contribution here is the B-cell-focused adaptation, execution, visualization and documentation; the original methods and upstream processing are not novel work from this project.
+Four reproducible educational workflows adapt published tutorials for single-cell and spatial analysis. This portfolio contributes the adaptation, execution, visualization and documentation; the methods and upstream processed annotations are credited to their original authors. The four datasets describe **different biological samples** and are not combined into one study.
 
-## Data and objectives
+## Completed analyses
 
-The input is the processed Cambridge cohort from [Stephenson et al. (2021)](https://doi.org/10.1038/s41591-021-01329-2), distributed by the public LaminDB instance `theislab/sc-best-practices` as `air_repertoire/stephenson2021_bcr_clonotypes.h5mu`, UID **9u5AeRoRPsXssywH0002** (326,684,601 bytes). It contains **13,422 cells**, **24,737 gene-expression features**, 46 donors, and paired `gex` and `airr` modalities. Both modalities have the same cell identifiers in the same order. The data file is downloaded locally and is not included in Git.
+| Module | Dataset and analysis | Executed report |
+| --- | --- | --- |
+| B-cell repertoire | Stephenson et al. Cambridge PBMC B cells: 13,422 cells from 46 donors. Summarizes precomputed clonotypes, isotypes and V-gene mutation; displays inherited transcriptomic UMAP. | [Python notebook](notebooks/01_bcell_repertoire_analysis.ipynb) |
+| PBMC scRNA-seq | 10x Genomics PBMC3K: 2,700 input barcodes; 2,638 cells and 13,714 genes after tutorial filtering. Seurat QC, normalization, feature selection, PCA, clustering, UMAP and marker-based provisional labels. | [R Markdown](notebooks/02_scrna_seq_seurat.Rmd) · [executed HTML](notebooks/02_scrna_seq_seurat.html) |
+| BCR–GEX integration | Turner et al. influenza-vaccination lymph-node training subset: 3,729 GEX cells and 6,196 receptor-chain records. Matches 2,753 GEX cells to a unique heavy-chain record, then summarizes inherited clones, isotypes and mutation. | [R Markdown](notebooks/03_bcr_seurat_integration.Rmd) · [executed HTML](notebooks/03_bcr_seurat_integration.html) |
+| Xenium spatial | Official Squidpy Xenium Prime cervical cancer example: a small cropped region with 94 cells, 5,101 targeted features and 19,479 transcript locations. Inspects SpatialData, computes expression clusters and a spatial neighbor graph, and displays EPCAM and tissue coordinates. | [Python notebook](notebooks/04_xenium_spatial_analysis.ipynb) |
 
-The analysis describes population composition, observed clonal expansion, primary heavy-chain constant-gene calls and V-gene mutation frequencies, and displays population and clone-size labels on the inherited transcriptomic UMAP. Upstream authors provided the quality-controlled dataset, cell labels, UMAP, mutation estimates and clonotypes; this project does not reprocess FASTQs, annotate receptors or recompute clonotypes. The upstream clonotyping procedure uses donor-aware grouping, matching V/J genes and both receptor arms, and a 15% normalized nucleotide Hamming-distance cutoff.
+The original 3.96 GB Single-cell Best Practices Xenium artifact was replaced by Squidpy's official small example to fit local resources. It is a cervical tissue example, not a B-cell PBMC dataset.
 
-## Selected results
+## Selected observations
 
-- Naive B cells account for 8,461 of 13,422 analyzed cells (63.0%). These are proportions within this quality-controlled dataset, not estimates of population prevalence.
-- Clones with more than two sampled cells account for 46/299 plasmablasts (15.4%) and 63/451 IgG plasma cells (14.0%), versus 281/8,461 naive B cells (3.3%). These are descriptive cell-level summaries, not donor-level tests.
-- Median primary heavy-chain V-gene mutation frequency among cells with a measurement is 5.9% for switched-memory B cells and 6.7% for IgA plasma cells, compared with 0% for naive and immature B cells.
+- In the BCR PBMC dataset, 15.4% of plasmablasts and 14.0% of IgG plasma cells belong to clonotypes with more than two sampled cells, versus 3.3% of naive B cells. Median measured V-gene mutation frequency was 5.9% in switched-memory B cells and 6.7% in IgA plasma cells, versus 0% in naive and immature B cells.
+- The PBMC3K Seurat analysis found a 344-cell cluster expressing the B-cell markers `MS4A1` and `CD79A`. Cell labels are broad, marker-based interpretations and have not been independently validated.
+- The Turner training data contain 3,000 heavy-chain records with a constant-region call; 2,753 matched GEX cells. The example's two pseudo-subjects derive from **one donor** and are not independent patients.
+- In the small Xenium crop, 21 of 94 cells have detected `EPCAM` counts; expression clusters change with clustering resolution and are not validated cell types.
 
-![Observed clone sizes by cell population](figures/clonal_expansion.png)
+![BCR clonal expansion](figures/clonal_expansion.png)
 
-*Observed clone-size categories within inherited B-cell populations. Clone sizes depend on sampling.*
+*Observed clone-size categories within inherited B-cell populations.*
 
-![Median heavy-chain V-gene mutation frequency](figures/somatic_hypermutation.png)
+![Seurat marker dot plot](figures/seurat/immune_marker_dotplot.png)
 
-*Median upstream mutation frequencies among cells with a measurement in each annotated population.*
+*Canonical immune marker expression by PBMC3K cluster; circle size indicates the fraction of cells expressing each gene.*
 
-![B-cell populations on the inherited UMAP](figures/bcell_umap.png)
+![BCR-positive UMAP](figures/immcantation/bcr_positive_umap.png)
 
-*Existing transcriptomic UMAP colored by inherited B-cell annotations.*
+*Matching heavy-chain records to cells on the inherited Turner training-data UMAP.*
 
-## Run the notebook
+![Xenium clusters](figures/spatial/spatial_clusters.png)
 
-On Windows with Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/):
+*Exploratory expression clusters plotted at spatial coordinates in the small Xenium tissue region.*
+
+## Reproduction
+
+Run commands from the repository root. Datasets, local environments and package libraries are ignored by Git. First runs download the public source datasets; network access is required.
+
+**B-cell repertoire, Python:** install Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/), then:
 
 ```powershell
 uv venv --python 3.12
@@ -38,12 +50,41 @@ $env:JUPYTER_PATH = Join-Path (Get-Location) '.venv\share\jupyter'
 .\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1200 notebooks\01_bcell_repertoire_analysis.ipynb
 ```
 
-Run these commands from the repository root. The first run downloads the pinned public artifact through LaminDB's read-only connection and a temporary signed URL; allow approximately 327 MB of disk space and network access. The notebook saves it under `data/`, validates its file size, and reuses it on subsequent runs. It writes figures to `figures/` and summary tables to `results/`. Installed versions are pinned in `requirements.txt`; the executed environment used Python 3.12.0, Scanpy 1.12.6, Scirpy 0.26.1, MuData 0.4.1 and LaminDB 2.12.2. The upstream `environment.yml` is retained for reference only and was not used for this execution.
+The input artifact is pinned to `9u5AeRoRPsXssywH0002` on the public, read-only `theislab/sc-best-practices` LaminDB instance; it is 326,684,601 bytes. The notebook loads precomputed results and does not perform clonotyping. The original `environment.yml` is retained for reference; the executed environment uses `requirements.txt`.
+
+**R modules:** the reports were rendered on Windows with R 4.3.2, Seurat 5.2.1, SeuratObject 5.0.2, and Pandoc from RStudio. Exact runtime package versions appear in `results/seurat/sessionInfo.txt` and `results/immcantation/sessionInfo.txt`. Install Seurat, patchwork and rmarkdown into a project library using R 4.3 Windows binaries and have Pandoc available. For example:
+
+```powershell
+New-Item -ItemType Directory -Force .Rlib | Out-Null
+$env:R_LIBS_USER = Join-Path (Get-Location) '.Rlib'
+Rscript -e "install.packages(c('Seurat','patchwork','rmarkdown'), repos='https://cloud.r-project.org', type='binary')"
+# Set RSTUDIO_PANDOC to the folder containing pandoc.exe if it is not on PATH.
+Rscript -e "rmarkdown::render('notebooks/02_scrna_seq_seurat.Rmd', knit_root_dir=getwd())"
+Rscript -e "rmarkdown::render('notebooks/03_bcr_seurat_integration.Rmd', knit_root_dir=getwd())"
+```
+
+The first report downloads the [10x PBMC3K filtered matrix](https://cf.10xgenomics.com/samples/cell/pbmc3k/pbmc3k_filtered_gene_bc_matrices.tar.gz); the second obtains its RDS files from the [official Zenodo training record](https://doi.org/10.5281/zenodo.10028129).
+
+**Xenium, separate Python environment:**
+
+```powershell
+uv venv --python 3.12 .venv-spatial
+uv pip install --python .venv-spatial\Scripts\python.exe -r requirements-spatial.txt
+.\.venv-spatial\Scripts\python.exe -m ipykernel install --prefix .venv-spatial --name spatial-bcr --display-name "Python (spatial)"
+$env:JUPYTER_PATH = Join-Path (Get-Location) '.venv-spatial\share\jupyter'
+.\.venv-spatial\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1200 notebooks\04_xenium_spatial_analysis.ipynb
+```
+
+The spatial example downloads via `squidpy.datasets.cells`. Figures and summary tables are written to their respective subdirectories under `figures/` and `results/`.
 
 ## Limitations
 
-Cell-type labels and UMAP coordinates are inherited. Clone size is the number of sampled cells in a precomputed clonotype, and is affected by sampling, quality control and clonotype definition. Isotype plots use primary heavy-chain constant-gene calls; missing and ambiguous calls are shown separately. Mutation frequency depends on upstream germline reconstruction and available sequence annotations. Cells from the same donor are correlated, and the plots do not provide independent donor-level comparisons, clinical inference or evidence of causation.
+The BCR clonotypes, mutation frequencies, cell labels and embeddings used by modules 1 and 3 were computed upstream. Module 2 performs new preprocessing and clustering but uses a single sample and provisional marker-based labels. In module 4, clusters are exploratory and spatial proximity does not establish interactions. Cell-level observations are not independent donor-level replicates. None of these analyses runs IgBLAST, IMGT annotation, raw FASTQ processing or a complete Immcantation pipeline.
 
-## Attribution
+## Sources and licenses
 
-Adapted from Theislab's [Single-cell Best Practices](https://github.com/theislab/single-cell-best-practices), commit `b95e5f555b0d73f27ee09b0469d2a17eb0d27ced`, particularly `jupyter-book/air_repertoire/clonotype.ipynb` and `jupyter-book/air_repertoire/air_repertoire.yml`. Original material: Copyright 2021 Theislab, Apache License 2.0; see [LICENSE](LICENSE). See also the [Single-cell Best Practices publication](https://doi.org/10.1038/s41576-023-00586-w), [Scirpy](https://scirpy.scverse.org/) and [Scanpy](https://scanpy.readthedocs.io/).
+- [Single-cell Best Practices](https://github.com/theislab/single-cell-best-practices), commit `b95e5f555b0d73f27ee09b0469d2a17eb0d27ced`; Copyright 2021 Theislab, Apache 2.0. See [LICENSE](LICENSE) and the [methods publication](https://doi.org/10.1038/s41576-023-00586-w).
+- [Stephenson et al. (2021)](https://doi.org/10.1038/s41591-021-01329-2), source of the PBMC B-cell dataset.
+- [Seurat guided PBMC3K tutorial](https://satijalab.org/seurat/articles/pbmc3k_tutorial.html), [source](https://github.com/satijalab/seurat/blob/master/vignettes/pbmc3k_tutorial.Rmd); Seurat authors, [MIT license](licenses/seurat-MIT.txt).
+- [Immcantation BCR–Seurat tutorial](https://immcantation.readthedocs.io/en/stable/getting_started/BCR_Seurat_tutorial.html), [source](https://github.com/immcantation/immcantation/blob/master/training/BCR_Seurat_tutorial.Rmd); AGPL-3.0, reproduced in [licenses](licenses/immcantation-AGPL-3.0.txt). Training data: [Zenodo record](https://doi.org/10.5281/zenodo.10028129).
+- [Squidpy](https://squidpy.readthedocs.io/) and [SpatialData](https://spatialdata.scverse.org/); [construction of the Xenium `cells` example](https://spatialdata.scverse.org/projects/tutorials/en/latest/notebooks/examples/create_cells_dataset.html).

@@ -13,3 +13,4 @@ env/
 *.pem
 *.key
 .Rlib/
+.venv-spatial/

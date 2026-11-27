@@ -1,0 +1,99 @@
+---
+title: "Integration of BCR and gene expression data with Seurat"
+output:
+  html_document:
+    toc: true
+    self_contained: true
+---
+
+This modified educational adaptation of the [Immcantation BCR–Seurat tutorial](https://immcantation.readthedocs.io/en/stable/getting_started/BCR_Seurat_tutorial.html) uses the prepared [Turner et al. influenza vaccination training data](https://doi.org/10.5281/zenodo.10028129). The samples are lymph-node aspirates from **one biological donor**, divided into two pseudo-subjects; these are not independent patients. The tutorial source is [training/BCR_Seurat_tutorial.Rmd](https://github.com/immcantation/immcantation/blob/master/training/BCR_Seurat_tutorial.Rmd), from the AGPL-3.0-licensed Immcantation project (see licenses/immcantation-AGPL-3.0.txt). The training Seurat object already contains cell annotations and an embedding, while BCR calls, clones and mutation frequencies were computed upstream. This notebook matches and summarizes those annotations; it does not run IgBLAST or perform receptor annotation or clonotyping.
+
+```{r setup, message=FALSE, warning=FALSE}
+library(Seurat)
+library(ggplot2)
+library(dplyr)
+set.seed(42)
+dir.create('data/immcantation', recursive=TRUE, showWarnings=FALSE)
+dir.create('figures/immcantation', recursive=TRUE, showWarnings=FALSE)
+dir.create('results/immcantation', recursive=TRUE, showWarnings=FALSE)
+for (name in c('BCR.data_08112023.rds','GEX.data_08112023.rds')) {
+  target <- file.path('data/immcantation',name)
+  if (!file.exists(target)) download.file(paste0('https://zenodo.org/api/records/10028129/files/',name,'/content'),target,mode='wb')
+}
+gex <- readRDS('data/immcantation/GEX.data_08112023.rds')
+bcr <- readRDS('data/immcantation/BCR.data_08112023.rds')
+cat('GEX:', nrow(gex), 'features x', ncol(gex), 'cells\n')
+cat('BCR:', nrow(bcr), 'chain records x', ncol(bcr), 'fields\n')
+cat('BCR fields:', paste(names(bcr),collapse=', '),'\n')
+print(head(bcr[,c('sample','cell_id_unique','locus','v_call','j_call','c_gene')]))
+print(table(bcr$locus, useNA='ifany'))
+```
+
+## Match sample-aware cell identifiers
+
+Barcodes are made sample-aware upstream. Following the tutorial, one heavy-chain (`IGH`) record per cell is used for cell-level clone, mutation and constant-gene metadata. We require unique nonmissing GEX and heavy-chain identifiers; a duplicate is an error rather than silently selecting a chain. Light chains remain in the original BCR table but are not collapsed into a single cell-level entry here.
+
+```{r match}
+stopifnot(!anyNA(Cells(gex)), anyDuplicated(Cells(gex)) == 0)
+stopifnot(identical(as.character(gex$cell_id_unique), Cells(gex)))
+heavy <- bcr %>% filter(locus == 'IGH', !is.na(c_gene), c_gene != '')
+stopifnot(!anyNA(heavy$cell_id_unique), anyDuplicated(heavy$cell_id_unique) == 0)
+idx <- match(Cells(gex), heavy$cell_id_unique)
+gex$bcr_positive <- factor(!is.na(idx), levels=c(FALSE,TRUE), labels=c('No matched IGH','Matched IGH'))
+gex$bcr_isotype <- heavy$c_gene[idx]
+gex$bcr_mu_freq <- heavy$mu_freq[idx]
+gex$bcr_clone <- as.character(heavy$clone_id[idx])
+gex$bcr_subject <- as.character(heavy$subject[idx])
+gex$cell_type_inherited <- as.character(Idents(gex))
+matching <- data.frame(metric=c('GEX cells','BCR chain records','IGH records with constant call','GEX cells matched to IGH','IGH records matched to GEX'), value=c(ncol(gex),nrow(bcr),nrow(heavy),sum(!is.na(idx)),sum(heavy$cell_id_unique %in% Cells(gex))))
+print(matching)
+write.csv(matching,'results/immcantation/barcode_matching.csv',row.names=FALSE)
+print(table(gex$cell_type_inherited,gex$bcr_positive))
+```
+
+## BCR-positive cells and clonotypes on the existing UMAP
+
+The UMAP and cell annotations are inherited. Clone labels are combined with pseudo-subject labels before counting to avoid combining identifiers across pseudo-subjects.
+
+```{r umaps, fig.width=9, fig.height=5}
+p1 <- DimPlot(gex, reduction='umap', group.by='bcr_positive') + ggtitle('Matched heavy-chain records on inherited UMAP')
+print(p1)
+ggsave('figures/immcantation/bcr_positive_umap.png',p1,width=8,height=5,dpi=160)
+clone_key <- ifelse(is.na(gex$bcr_clone), NA_character_, paste(gex$bcr_subject,gex$bcr_clone,sep=':'))
+top_clones <- names(sort(table(clone_key),decreasing=TRUE))[1:5]
+gex$clone_display <- ifelse(is.na(clone_key),'No clone',ifelse(clone_key %in% top_clones,clone_key,'Other clones'))
+p2 <- DimPlot(gex, reduction='umap', group.by='clone_display') + ggtitle('Five most sampled clonotypes by pseudo-subject')
+print(p2)
+ggsave('figures/immcantation/clonotype_umap.png',p2,width=9,height=5,dpi=160)
+print(head(sort(table(clone_key), decreasing=TRUE),10))
+```
+
+## Isotype and mutation across annotated populations
+
+We summarize primary matched heavy-chain records. Proportions use matched IGH cells as the denominator within each population. Mutation frequency and class assignments were computed upstream. These cell-level summaries do not represent independent donors.
+
+```{r summaries, fig.width=9, fig.height=5}
+meta <- gex[[]]
+matched <- meta %>% filter(bcr_positive == 'Matched IGH')
+isotypes <- matched %>% count(cell_type_inherited,bcr_isotype,name='cells') %>% group_by(cell_type_inherited) %>% mutate(fraction=cells/sum(cells)) %>% ungroup()
+mutations <- matched %>% group_by(cell_type_inherited) %>% summarise(cells=n(), measured=sum(!is.na(bcr_mu_freq)), median_mutation=median(bcr_mu_freq,na.rm=TRUE), .groups='drop')
+write.csv(isotypes,'results/immcantation/isotype_by_cell_type.csv',row.names=FALSE)
+write.csv(mutations,'results/immcantation/mutation_by_cell_type.csv',row.names=FALSE)
+print(isotypes)
+print(mutations)
+p3 <- ggplot(isotypes,aes(x=cell_type_inherited,y=fraction,fill=bcr_isotype)) + geom_col() + coord_flip() + labs(x='Inherited cell annotation',y='Fraction of matched IGH cells',fill='Heavy-chain call',title='Isotype calls by cell population') + theme_bw()
+print(p3)
+ggsave('figures/immcantation/isotypes_by_population.png',p3,width=9,height=5,dpi=160)
+p4 <- ggplot(mutations,aes(x=reorder(cell_type_inherited,median_mutation),y=median_mutation*100)) + geom_col(fill='#a65c6f') + coord_flip() + labs(x='Inherited cell annotation',y='Median mutation frequency (%)',title='IGH mutation frequency by cell population') + theme_bw()
+print(p4)
+ggsave('figures/immcantation/mutation_by_population.png',p4,width=8,height=5,dpi=160)
+```
+
+## Limitations and session
+
+The study subset has one biological donor, so the two pseudo-subjects must not be used as independent biological replicates. Clone sizes are sampling-dependent; cell annotations and receptor calculations are inherited. Barcodes without a matched heavy chain are not evidence that no BCR was present biologically.
+
+```{r session}
+writeLines(capture.output(sessionInfo()),'results/immcantation/sessionInfo.txt')
+sessionInfo()
+```

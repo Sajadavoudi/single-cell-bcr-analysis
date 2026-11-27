@@ -1,0 +1,82 @@
+"cluster","cell_type","Freq"
+"0","B cells",0
+"1","B cells",0
+"2","B cells",0
+"3","B cells",344
+"4","B cells",0
+"5","B cells",0
+"6","B cells",0
+"7","B cells",0
+"8","B cells",0
+"0","CCR7+ T cells",705
+"1","CCR7+ T cells",0
+"2","CCR7+ T cells",0
+"3","CCR7+ T cells",0
+"4","CCR7+ T cells",0
+"5","CCR7+ T cells",0
+"6","CCR7+ T cells",0
+"7","CCR7+ T cells",0
+"8","CCR7+ T cells",0
+"0","CD14+ monocytes",0
+"1","CD14+ monocytes",481
+"2","CD14+ monocytes",0
+"3","CD14+ monocytes",0
+"4","CD14+ monocytes",0
+"5","CD14+ monocytes",0
+"6","CD14+ monocytes",0
+"7","CD14+ monocytes",0
+"8","CD14+ monocytes",0
+"0","CD8+ T cells",0
+"1","CD8+ T cells",0
+"2","CD8+ T cells",0
+"3","CD8+ T cells",0
+"4","CD8+ T cells",274
+"5","CD8+ T cells",0
+"6","CD8+ T cells",0
+"7","CD8+ T cells",0
+"8","CD8+ T cells",0
+"0","Dendritic cells",0
+"1","Dendritic cells",0
+"2","Dendritic cells",0
+"3","Dendritic cells",0
+"4","Dendritic cells",0
+"5","Dendritic cells",0
+"6","Dendritic cells",0
+"7","Dendritic cells",32
+"8","Dendritic cells",0
+"0","FCGR3A+ monocytes",0
+"1","FCGR3A+ monocytes",0
+"2","FCGR3A+ monocytes",0
+"3","FCGR3A+ monocytes",0
+"4","FCGR3A+ monocytes",0
+"5","FCGR3A+ monocytes",162
+"6","FCGR3A+ monocytes",0
+"7","FCGR3A+ monocytes",0
+"8","FCGR3A+ monocytes",0
+"0","IL7R+ T cells",0
+"1","IL7R+ T cells",0
+"2","IL7R+ T cells",472
+"3","IL7R+ T cells",0
+"4","IL7R+ T cells",0
+"5","IL7R+ T cells",0
+"6","IL7R+ T cells",0
+"7","IL7R+ T cells",0
+"8","IL7R+ T cells",0
+"0","NK cells",0
+"1","NK cells",0
+"2","NK cells",0
+"3","NK cells",0
+"4","NK cells",0
+"5","NK cells",0
+"6","NK cells",155
+"7","NK cells",0
+"8","NK cells",0
+"0","Platelets",0
+"1","Platelets",0
+"2","Platelets",0
+"3","Platelets",0
+"4","Platelets",0
+"5","Platelets",0
+"6","Platelets",0
+"7","Platelets",0
+"8","Platelets",13

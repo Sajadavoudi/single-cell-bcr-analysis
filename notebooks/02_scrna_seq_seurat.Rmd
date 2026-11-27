@@ -1,0 +1,108 @@
+---
+title: "Human PBMC single-cell RNA-seq with Seurat"
+output:
+  html_document:
+    toc: true
+    self_contained: true
+---
+
+This educational adaptation of the [official Seurat PBMC3K tutorial](https://satijalab.org/seurat/articles/pbmc3k_tutorial.html) processes the 10x Genomics filtered PBMC matrix, from QC through marker-based interpretation. The dataset is independent of the BCR analysis in notebook 01. The tutorial source is `vignettes/pbmc3k_tutorial.Rmd` in [satijalab/seurat](https://github.com/satijalab/seurat). Cell identities are tentative marker-based interpretations, not independently validated annotations.
+
+```{r setup, message=FALSE, warning=FALSE}
+library(Seurat)
+library(ggplot2)
+library(patchwork)
+set.seed(42)
+dir.create('figures/seurat', recursive=TRUE, showWarnings=FALSE)
+dir.create('results/seurat', recursive=TRUE, showWarnings=FALSE)
+data_dir <- 'data/filtered_gene_bc_matrices/hg19'
+if (!dir.exists(data_dir)) {
+  dir.create('data', showWarnings=FALSE)
+  archive <- 'data/pbmc3k_filtered_gene_bc_matrices.tar.gz'
+  download.file('https://cf.10xgenomics.com/samples/cell/pbmc3k/pbmc3k_filtered_gene_bc_matrices.tar.gz', archive, mode='wb')
+  untar(archive, exdir='data')
+}
+```
+
+## Data loading and quality control
+
+Following the source tutorial, retain genes detected in at least three cells and cells with at least 200 detected genes. Filter cells with 200â€“2,500 genes and less than 5% mitochondrial counts. These thresholds are tutorial settings, not general rules for all experiments.
+
+```{r qc, fig.width=10, fig.height=4}
+counts <- Read10X(data.dir=data_dir)
+cat('Input matrix:', nrow(counts), 'genes x', ncol(counts), 'barcodes\n')
+pbmc <- CreateSeuratObject(counts=counts, project='PBMC3K', min.cells=3, min.features=200)
+pbmc[['percent.mt']] <- PercentageFeatureSet(pbmc, pattern='^MT-')
+qc <- VlnPlot(pbmc, features=c('nFeature_RNA','nCount_RNA','percent.mt'), ncol=3, pt.size=0)
+print(qc)
+ggsave('figures/seurat/qc_violin.png', qc, width=10, height=4, dpi=160)
+cat('Before filtering:', ncol(pbmc), 'cells\n')
+pbmc <- subset(pbmc, subset=nFeature_RNA > 200 & nFeature_RNA < 2500 & percent.mt < 5)
+cat('After filtering:', ncol(pbmc), 'cells and', nrow(pbmc), 'genes\n')
+```
+
+## Normalization, variable features, PCA and clustering
+
+We use log normalization, 2,000 variable genes, scaling, PCA, a neighbor graph on the first 10 PCs, clustering at resolution 0.5, and UMAP as in the tutorial.
+
+```{r process, fig.width=8, fig.height=5}
+pbmc <- NormalizeData(pbmc, normalization.method='LogNormalize', scale.factor=10000, verbose=FALSE)
+pbmc <- FindVariableFeatures(pbmc, selection.method='vst', nfeatures=2000, verbose=FALSE)
+hv <- VariableFeaturePlot(pbmc)
+print(hv)
+ggsave('figures/seurat/variable_features.png', hv, width=8, height=5, dpi=160)
+pbmc <- ScaleData(pbmc, features=rownames(pbmc), verbose=FALSE)
+pbmc <- RunPCA(pbmc, features=VariableFeatures(pbmc), verbose=FALSE)
+elbow <- ElbowPlot(pbmc)
+print(elbow)
+ggsave('figures/seurat/pca_elbow.png', elbow, width=7, height=5, dpi=160)
+pbmc <- FindNeighbors(pbmc, dims=1:10, verbose=FALSE)
+pbmc <- FindClusters(pbmc, resolution=0.5, random.seed=42, verbose=FALSE)
+pbmc <- RunUMAP(pbmc, dims=1:10, seed.use=42, verbose=FALSE)
+clusters <- DimPlot(pbmc, reduction='umap', label=TRUE) + ggtitle('PBMC3K Seurat clusters')
+print(clusters)
+ggsave('figures/seurat/cluster_umap.png', clusters, width=7, height=5, dpi=160)
+print(table(Idents(pbmc)))
+```
+
+## Cluster markers
+
+Markers are descriptive comparisons between cells, not donor-level differential expression tests. The PBMC3K tutorial sample represents one donor.
+
+```{r markers, fig.width=9, fig.height=5}
+markers <- FindAllMarkers(pbmc, only.pos=TRUE, min.pct=0.25, logfc.threshold=0.25, verbose=FALSE)
+write.csv(markers, 'results/seurat/cluster_markers.csv', row.names=FALSE)
+print(head(markers[order(markers$cluster, -markers$avg_log2FC), c('cluster','gene','avg_log2FC','pct.1','pct.2')], 20))
+immune_markers <- intersect(c('CD3D','IL7R','CCR7','CD8A','NKG7','GNLY','MS4A1','CD79A','LYZ','S100A8','FCGR3A','MS4A7','FCER1A','CST3','PPBP'), rownames(pbmc))
+dot <- DotPlot(pbmc, features=immune_markers) + RotatedAxis() + ggtitle('Canonical immune markers by cluster')
+print(dot)
+ggsave('figures/seurat/immune_marker_dotplot.png', dot, width=11, height=5, dpi=160)
+```
+
+## Tentative marker-based annotation
+
+Annotations are assigned only after inspecting the cluster marker table and canonical marker dot plot. Labels are broad and provisional: cluster 3 expresses MS4A1 and CD79A; clusters 1 and 5 express CD14/S100A8 and FCGR3A/MS4A7 respectively; cluster 6 expresses GNLY/NKG7, cluster 7 FCER1A, and cluster 8 PPBP/ITGA2B. T-cell labels are supported by CD3D together with CCR7, IL7R or CD8A.
+
+```{r annotate, fig.width=8, fig.height=5}
+cluster_labels <- c('0'='CCR7+ T cells', '1'='CD14+ monocytes', '2'='IL7R+ T cells', '3'='B cells', '4'='CD8+ T cells', '5'='FCGR3A+ monocytes', '6'='NK cells', '7'='Dendritic cells', '8'='Platelets')
+pbmc$cell_type <- unname(cluster_labels[as.character(Idents(pbmc))])
+stopifnot(!anyNA(pbmc$cell_type))
+print(table(pbmc$cell_type))
+annotated <- DimPlot(pbmc, reduction='umap', group.by='cell_type', label=TRUE, repel=TRUE) + ggtitle('Tentative marker-based cell annotations')
+print(annotated)
+ggsave('figures/seurat/annotated_umap.png', annotated, width=9, height=6, dpi=160)
+bmarkers <- intersect(c('MS4A1','CD79A','CD19','CD74'), rownames(pbmc))
+bplot <- FeaturePlot(pbmc, features=bmarkers, ncol=2)
+print(bplot)
+ggsave('figures/seurat/bcell_markers.png', bplot, width=9, height=7, dpi=160)
+write.csv(as.data.frame(table(cluster=Idents(pbmc),cell_type=pbmc$cell_type)), 'results/seurat/cell_type_counts.csv', row.names=FALSE)
+```
+
+## Reproducibility and limitations
+
+The matrix is a filtered 10x dataset; this workflow does not process FASTQs. QC thresholds and clustering choices affect results, and cell labels are provisional. A single sample cannot support population-level or donor-level inference.
+
+```{r session}
+writeLines(capture.output(sessionInfo()), 'results/seurat/sessionInfo.txt')
+sessionInfo()
+```

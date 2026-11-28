@@ -70,7 +70,7 @@ print(head(sort(table(clone_key), decreasing=TRUE),10))
 
 ## Isotype and mutation across annotated populations
 
-We summarize primary matched heavy-chain records. Proportions use matched IGH cells as the denominator within each population. Mutation frequency and class assignments were computed upstream. These cell-level summaries do not represent independent donors.
+We summarize matched heavy-chain records, requiring exactly one eligible record per cell; no additional primary-chain selection is performed. Proportions use matched IGH cells as the denominator within each population. Mutation frequency and class assignments were computed upstream. These cell-level summaries do not represent independent donors.
 
 ```{r summaries, fig.width=9, fig.height=5}
 meta <- gex[[]]

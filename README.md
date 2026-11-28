@@ -9,7 +9,7 @@ Four reproducible educational workflows adapt published tutorials for single-cel
 | B-cell repertoire | Stephenson et al. Cambridge PBMC B cells: 13,422 cells from 46 donors. Summarizes precomputed clonotypes, isotypes and V-gene mutation; displays inherited transcriptomic UMAP. | [Python notebook](notebooks/01_bcell_repertoire_analysis.ipynb) |
 | PBMC scRNA-seq | 10x Genomics PBMC3K: 2,700 input barcodes; 2,638 cells and 13,714 genes after tutorial filtering. Seurat QC, normalization, feature selection, PCA, clustering, UMAP and marker-based provisional labels. | [R Markdown](notebooks/02_scrna_seq_seurat.Rmd) · [executed HTML](notebooks/02_scrna_seq_seurat.html) |
 | BCR–GEX integration | Turner et al. influenza-vaccination lymph-node training subset: 3,729 GEX cells and 6,196 receptor-chain records. Matches 2,753 GEX cells to a unique heavy-chain record, then summarizes inherited clones, isotypes and mutation. | [R Markdown](notebooks/03_bcr_seurat_integration.Rmd) · [executed HTML](notebooks/03_bcr_seurat_integration.html) |
-| Xenium spatial | Official Squidpy Xenium Prime cervical cancer example: a small cropped region with 94 cells, 5,101 targeted features and 19,479 transcript locations. Inspects SpatialData, computes expression clusters and a spatial neighbor graph, and displays EPCAM and tissue coordinates. | [Python notebook](notebooks/04_xenium_spatial_analysis.ipynb) |
+| Xenium spatial | Official Squidpy Xenium Prime cervical cancer example: a small cropped region with 94 cells and 5,101 gene-expression feature columns; 2,879 features have at least one count. The 19,479 stored points include 17,676 gene points and 1,803 non-gene/control points. Inspects SpatialData, computes expression clusters and a spatial neighbor graph, and displays EPCAM and tissue coordinates. | [Python notebook](notebooks/04_xenium_spatial_analysis.ipynb) |
 
 The original 3.96 GB Single-cell Best Practices Xenium artifact was replaced by Squidpy's official small example to fit local resources. It is a cervical tissue example, not a B-cell PBMC dataset.
 
@@ -52,7 +52,7 @@ $env:JUPYTER_PATH = Join-Path (Get-Location) '.venv\share\jupyter'
 
 The input artifact is pinned to `9u5AeRoRPsXssywH0002` on the public, read-only `theislab/sc-best-practices` LaminDB instance; it is 326,684,601 bytes. The notebook loads precomputed results and does not perform clonotyping. The original `environment.yml` is retained for reference; the executed environment uses `requirements.txt`.
 
-**R modules:** the reports were rendered on Windows with R 4.3.2, Seurat 5.2.1, SeuratObject 5.0.2, and Pandoc from RStudio. Exact runtime package versions appear in `results/seurat/sessionInfo.txt` and `results/immcantation/sessionInfo.txt`. Install Seurat, patchwork and rmarkdown into a project library using R 4.3 Windows binaries and have Pandoc available. For example:
+**R modules:** the reports were rendered on Windows with R 4.3.2, Seurat 5.2.1, SeuratObject 5.0.2, and Pandoc from RStudio. Exact runtime package versions appear in `results/seurat/sessionInfo.txt` and `results/immcantation/sessionInfo.txt`. Install Seurat, patchwork and rmarkdown into a project library using R 4.3 Windows binaries, make Rscript available on PATH, and have Pandoc available. The R session records package versions but is not a dependency lockfile. For example:
 
 ```powershell
 New-Item -ItemType Directory -Force .Rlib | Out-Null
@@ -77,13 +77,15 @@ $env:JUPYTER_PATH = Join-Path (Get-Location) '.venv-spatial\share\jupyter'
 
 The spatial example downloads via `squidpy.datasets.cells`. Figures and summary tables are written to their respective subdirectories under `figures/` and `results/`.
 
+GitHub displays the HTML report files as source rather than rendering them as web pages. To view a report with plots, download the `.html` file and open it in a browser, or render its `.Rmd` source locally using the commands above. The HTML files contain their figures; internet access may still be needed for MathJax-rendered equations.
+
 ## Limitations
 
 The BCR clonotypes, mutation frequencies, cell labels and embeddings used by modules 1 and 3 were computed upstream. Module 2 performs new preprocessing and clustering but uses a single sample and provisional marker-based labels. In module 4, clusters are exploratory and spatial proximity does not establish interactions. Cell-level observations are not independent donor-level replicates. None of these analyses runs IgBLAST, IMGT annotation, raw FASTQ processing or a complete Immcantation pipeline.
 
 ## Sources and licenses
 
-- [Single-cell Best Practices](https://github.com/theislab/single-cell-best-practices), commit `b95e5f555b0d73f27ee09b0469d2a17eb0d27ced`; Copyright 2021 Theislab, Apache 2.0. See [LICENSE](LICENSE) and the [methods publication](https://doi.org/10.1038/s41576-023-00586-w).
+- [Single-cell Best Practices](https://github.com/theislab/single-cell-best-practices), commit `b95e5f555b0d73f27ee09b0469d2a17eb0d27ced`; Copyright 2021 Theislab, Apache 2.0. See [LICENSE](LICENSE), the [full Apache 2.0 license](licenses/Apache-2.0.txt) and the [methods publication](https://doi.org/10.1038/s41576-023-00586-w).
 - [Stephenson et al. (2021)](https://doi.org/10.1038/s41591-021-01329-2), source of the PBMC B-cell dataset.
 - [Seurat guided PBMC3K tutorial](https://satijalab.org/seurat/articles/pbmc3k_tutorial.html), [source](https://github.com/satijalab/seurat/blob/master/vignettes/pbmc3k_tutorial.Rmd); Seurat authors, [MIT license](licenses/seurat-MIT.txt).
 - [Immcantation BCR–Seurat tutorial](https://immcantation.readthedocs.io/en/stable/getting_started/BCR_Seurat_tutorial.html), [source](https://github.com/immcantation/immcantation/blob/master/training/BCR_Seurat_tutorial.Rmd); AGPL-3.0, reproduced in [licenses](licenses/immcantation-AGPL-3.0.txt). Training data: [Zenodo record](https://doi.org/10.5281/zenodo.10028129).

@@ -26,7 +26,7 @@ if (!dir.exists(data_dir)) {
 
 ## Data loading and quality control
 
-Following the source tutorial, retain genes detected in at least three cells and cells with at least 200 detected genes. Filter cells with 200â€“2,500 genes and less than 5% mitochondrial counts. These thresholds are tutorial settings, not general rules for all experiments.
+Following the source tutorial, retain genes detected in at least three cells and cells with at least 200 detected genes. Filter cells with more than 200 and fewer than 2,500 genes and less than 5% mitochondrial counts. These thresholds are tutorial settings, not general rules for all experiments.
 
 ```{r qc, fig.width=10, fig.height=4}
 counts <- Read10X(data.dir=data_dir)

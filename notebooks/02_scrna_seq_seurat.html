@@ -392,9 +392,9 @@ if (!dir.exists(data_dir)) {
 <h2>Data loading and quality control</h2>
 <p>Following the source tutorial, retain genes detected in at least
 three cells and cells with at least 200 detected genes. Filter cells
-with 200â€“2,500 genes and less than 5% mitochondrial counts. These
-thresholds are tutorial settings, not general rules for all
-experiments.</p>
+with more than 200 and fewer than 2,500 genes and less than 5%
+mitochondrial counts. These thresholds are tutorial settings, not
+general rules for all experiments.</p>
 <pre class="r"><code>counts &lt;- Read10X(data.dir=data_dir)
 cat(&#39;Input matrix:&#39;, nrow(counts), &#39;genes x&#39;, ncol(counts), &#39;barcodes\n&#39;)</code></pre>
 <pre><code>## Input matrix: 32738 genes x 2700 barcodes</code></pre>

@@ -6,7 +6,9 @@ output:
     self_contained: true
 ---
 
-This modified educational adaptation of the [Immcantation BCR–Seurat tutorial](https://immcantation.readthedocs.io/en/stable/getting_started/BCR_Seurat_tutorial.html) uses the prepared [Turner et al. influenza vaccination training data](https://doi.org/10.5281/zenodo.10028129). The samples are lymph-node aspirates from **one biological donor**, divided into two pseudo-subjects; these are not independent patients. The tutorial source is [training/BCR_Seurat_tutorial.Rmd](https://github.com/immcantation/immcantation/blob/master/training/BCR_Seurat_tutorial.Rmd), from the AGPL-3.0-licensed Immcantation project (see licenses/immcantation-AGPL-3.0.txt). The training Seurat object already contains cell annotations and an embedding, while BCR calls, clones and mutation frequencies were computed upstream. This notebook matches and summarizes those annotations; it does not run IgBLAST or perform receptor annotation or clonotyping.
+I match BCR annotations to a Seurat object from the [Turner influenza-vaccination training data](https://doi.org/10.5281/zenodo.10028129). The lymph-node samples come from one donor, split into two pseudo-subjects. Cell labels, UMAP coordinates, BCR calls, clonotypes and mutation frequencies were supplied with the training data.
+
+This report modifies `training/BCR_Seurat_tutorial.Rmd` from the Immcantation project; see the README and the AGPL-3.0 license in `licenses/`.
 
 ```{r setup, message=FALSE, warning=FALSE}
 library(Seurat)
@@ -31,7 +33,7 @@ print(table(bcr$locus, useNA='ifany'))
 
 ## Match sample-aware cell identifiers
 
-Barcodes are made sample-aware upstream. Following the tutorial, one heavy-chain (`IGH`) record per cell is used for cell-level clone, mutation and constant-gene metadata. We require unique nonmissing GEX and heavy-chain identifiers; a duplicate is an error rather than silently selecting a chain. Light chains remain in the original BCR table but are not collapsed into a single cell-level entry here.
+The input barcodes include sample identifiers. I match eligible heavy-chain (`IGH`) records to GEX cells and check that identifiers are unique; duplicate heavy chains stop the analysis rather than being selected silently. Light chains remain in the BCR table but are not added as cell-level metadata. Of 3,729 GEX cells, 2,753 match an eligible heavy-chain record.
 
 ```{r match}
 stopifnot(!anyNA(Cells(gex)), anyDuplicated(Cells(gex)) == 0)
@@ -53,7 +55,7 @@ print(table(gex$cell_type_inherited,gex$bcr_positive))
 
 ## BCR-positive cells and clonotypes on the existing UMAP
 
-The UMAP and cell annotations are inherited. Clone labels are combined with pseudo-subject labels before counting to avoid combining identifiers across pseudo-subjects.
+The UMAP and cell annotations are inherited. I combine clone IDs with pseudo-subject labels before counting to keep identifiers separate.
 
 ```{r umaps, fig.width=9, fig.height=5}
 p1 <- DimPlot(gex, reduction='umap', group.by='bcr_positive') + ggtitle('Matched heavy-chain records on inherited UMAP')
@@ -70,7 +72,7 @@ print(head(sort(table(clone_key), decreasing=TRUE),10))
 
 ## Isotype and mutation across annotated populations
 
-We summarize matched heavy-chain records, requiring exactly one eligible record per cell; no additional primary-chain selection is performed. Proportions use matched IGH cells as the denominator within each population. Mutation frequency and class assignments were computed upstream. These cell-level summaries do not represent independent donors.
+I summarize the matched heavy chains by annotated population. Isotype fractions use matched IGH cells as the denominator; mutation frequencies were calculated upstream.
 
 ```{r summaries, fig.width=9, fig.height=5}
 meta <- gex[[]]
@@ -91,7 +93,7 @@ ggsave('figures/immcantation/mutation_by_population.png',p4,width=8,height=5,dpi
 
 ## Limitations and session
 
-The study subset has one biological donor, so the two pseudo-subjects must not be used as independent biological replicates. Clone sizes are sampling-dependent; cell annotations and receptor calculations are inherited. Barcodes without a matched heavy chain are not evidence that no BCR was present biologically.
+The two pseudo-subjects are not independent donors. Clone sizes depend on sampling, and an unmatched barcode does not prove that a cell lacked a BCR. The input already contains the receptor annotations; I did not run IgBLAST or clonotyping here.
 
 ```{r session}
 writeLines(capture.output(sessionInfo()),'results/immcantation/sessionInfo.txt')

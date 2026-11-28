@@ -6,7 +6,7 @@ output:
     self_contained: true
 ---
 
-This educational adaptation of the [official Seurat PBMC3K tutorial](https://satijalab.org/seurat/articles/pbmc3k_tutorial.html) processes the 10x Genomics filtered PBMC matrix, from QC through marker-based interpretation. The dataset is independent of the BCR analysis in notebook 01. The tutorial source is `vignettes/pbmc3k_tutorial.Rmd` in [satijalab/seurat](https://github.com/satijalab/seurat). Cell identities are tentative marker-based interpretations, not independently validated annotations.
+I use Seurat to filter and cluster the 10x Genomics PBMC3K matrix, then assign provisional cell labels from marker expression. This dataset is separate from the BCR data. The analysis modifies the Seurat PBMC3K tutorial by the Seurat authors; see the README and MIT license for the source.
 
 ```{r setup, message=FALSE, warning=FALSE}
 library(Seurat)
@@ -26,7 +26,7 @@ if (!dir.exists(data_dir)) {
 
 ## Data loading and quality control
 
-Following the source tutorial, retain genes detected in at least three cells and cells with at least 200 detected genes. Filter cells with more than 200 and fewer than 2,500 genes and less than 5% mitochondrial counts. These thresholds are tutorial settings, not general rules for all experiments.
+I start with 2,700 barcodes and retain genes detected in at least three cells. I then keep cells with more than 200 and fewer than 2,500 detected genes and less than 5% mitochondrial counts. The tutorial thresholds retain 2,638 cells and 13,714 genes.
 
 ```{r qc, fig.width=10, fig.height=4}
 counts <- Read10X(data.dir=data_dir)
@@ -43,7 +43,7 @@ cat('After filtering:', ncol(pbmc), 'cells and', nrow(pbmc), 'genes\n')
 
 ## Normalization, variable features, PCA and clustering
 
-We use log normalization, 2,000 variable genes, scaling, PCA, a neighbor graph on the first 10 PCs, clustering at resolution 0.5, and UMAP as in the tutorial.
+I normalize the counts, select 2,000 variable genes and scale the data. The clustering uses the first 10 PCs and a resolution of 0.5.
 
 ```{r process, fig.width=8, fig.height=5}
 pbmc <- NormalizeData(pbmc, normalization.method='LogNormalize', scale.factor=10000, verbose=FALSE)
@@ -67,7 +67,7 @@ print(table(Idents(pbmc)))
 
 ## Cluster markers
 
-Markers are descriptive comparisons between cells, not donor-level differential expression tests. The PBMC3K tutorial sample represents one donor.
+I compare marker expression between clusters to help assign cell types. The sample comes from one donor, so these cell-level comparisons are descriptive.
 
 ```{r markers, fig.width=9, fig.height=5}
 markers <- FindAllMarkers(pbmc, only.pos=TRUE, min.pct=0.25, logfc.threshold=0.25, verbose=FALSE)
@@ -81,7 +81,7 @@ ggsave('figures/seurat/immune_marker_dotplot.png', dot, width=11, height=5, dpi=
 
 ## Tentative marker-based annotation
 
-Annotations are assigned only after inspecting the cluster marker table and canonical marker dot plot. Labels are broad and provisional: cluster 3 expresses MS4A1 and CD79A; clusters 1 and 5 express CD14/S100A8 and FCGR3A/MS4A7 respectively; cluster 6 expresses GNLY/NKG7, cluster 7 FCER1A, and cluster 8 PPBP/ITGA2B. T-cell labels are supported by CD3D together with CCR7, IL7R or CD8A.
+I assigned broad, provisional labels after inspecting the marker table and dot plot: cluster 3 expresses MS4A1 and CD79A; clusters 1 and 5 express CD14/S100A8 and FCGR3A/MS4A7 respectively; cluster 6 expresses GNLY/NKG7, cluster 7 FCER1A, and cluster 8 PPBP/ITGA2B. T-cell labels are supported by CD3D together with CCR7, IL7R or CD8A.
 
 ```{r annotate, fig.width=8, fig.height=5}
 cluster_labels <- c('0'='CCR7+ T cells', '1'='CD14+ monocytes', '2'='IL7R+ T cells', '3'='B cells', '4'='CD8+ T cells', '5'='FCGR3A+ monocytes', '6'='NK cells', '7'='Dendritic cells', '8'='Platelets')
@@ -100,7 +100,7 @@ write.csv(as.data.frame(table(cluster=Idents(pbmc),cell_type=pbmc$cell_type)), '
 
 ## Reproducibility and limitations
 
-The matrix is a filtered 10x dataset; this workflow does not process FASTQs. QC thresholds and clustering choices affect results, and cell labels are provisional. A single sample cannot support population-level or donor-level inference.
+The input is a filtered 10x matrix rather than raw FASTQs. QC and clustering choices affect the results, and the labels have not been independently validated.
 
 ```{r session}
 writeLines(capture.output(sessionInfo()), 'results/seurat/sessionInfo.txt')

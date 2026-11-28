@@ -368,13 +368,11 @@ limitations</a></li>
 </ul>
 </div>
 
-<p>This educational adaptation of the <a href="https://satijalab.org/seurat/articles/pbmc3k_tutorial.html">official
-Seurat PBMC3K tutorial</a> processes the 10x Genomics filtered PBMC
-matrix, from QC through marker-based interpretation. The dataset is
-independent of the BCR analysis in notebook 01. The tutorial source is
-<code>vignettes/pbmc3k_tutorial.Rmd</code> in <a href="https://github.com/satijalab/seurat">satijalab/seurat</a>. Cell
-identities are tentative marker-based interpretations, not independently
-validated annotations.</p>
+<p>I use Seurat to filter and cluster the 10x Genomics PBMC3K matrix,
+then assign provisional cell labels from marker expression. This dataset
+is separate from the BCR data. The analysis modifies the Seurat PBMC3K
+tutorial by the Seurat authors; see the README and MIT license for the
+source.</p>
 <pre class="r"><code>library(Seurat)
 library(ggplot2)
 library(patchwork)
@@ -390,11 +388,10 @@ if (!dir.exists(data_dir)) {
 }</code></pre>
 <div id="data-loading-and-quality-control" class="section level2">
 <h2>Data loading and quality control</h2>
-<p>Following the source tutorial, retain genes detected in at least
-three cells and cells with at least 200 detected genes. Filter cells
-with more than 200 and fewer than 2,500 genes and less than 5%
-mitochondrial counts. These thresholds are tutorial settings, not
-general rules for all experiments.</p>
+<p>I start with 2,700 barcodes and retain genes detected in at least
+three cells. I then keep cells with more than 200 and fewer than 2,500
+detected genes and less than 5% mitochondrial counts. The tutorial
+thresholds retain 2,638 cells and 13,714 genes.</p>
 <pre class="r"><code>counts &lt;- Read10X(data.dir=data_dir)
 cat(&#39;Input matrix:&#39;, nrow(counts), &#39;genes x&#39;, ncol(counts), &#39;barcodes\n&#39;)</code></pre>
 <pre><code>## Input matrix: 32738 genes x 2700 barcodes</code></pre>
@@ -416,9 +413,8 @@ cat(&#39;After filtering:&#39;, ncol(pbmc), &#39;cells and&#39;, nrow(pbmc), &#3
 </div>
 <div id="normalization-variable-features-pca-and-clustering" class="section level2">
 <h2>Normalization, variable features, PCA and clustering</h2>
-<p>We use log normalization, 2,000 variable genes, scaling, PCA, a
-neighbor graph on the first 10 PCs, clustering at resolution 0.5, and
-UMAP as in the tutorial.</p>
+<p>I normalize the counts, select 2,000 variable genes and scale the
+data. The clustering uses the first 10 PCs and a resolution of 0.5.</p>
 <pre class="r"><code>pbmc &lt;- NormalizeData(pbmc, normalization.method=&#39;LogNormalize&#39;, scale.factor=10000, verbose=FALSE)
 pbmc &lt;- FindVariableFeatures(pbmc, selection.method=&#39;vst&#39;, nfeatures=2000, verbose=FALSE)
 hv &lt;- VariableFeaturePlot(pbmc)
@@ -450,9 +446,9 @@ print(table(Idents(pbmc)))</code></pre>
 </div>
 <div id="cluster-markers" class="section level2">
 <h2>Cluster markers</h2>
-<p>Markers are descriptive comparisons between cells, not donor-level
-differential expression tests. The PBMC3K tutorial sample represents one
-donor.</p>
+<p>I compare marker expression between clusters to help assign cell
+types. The sample comes from one donor, so these cell-level comparisons
+are descriptive.</p>
 <pre class="r"><code>markers &lt;- FindAllMarkers(pbmc, only.pos=TRUE, min.pct=0.25, logfc.threshold=0.25, verbose=FALSE)</code></pre>
 <pre><code>## For a (much!) faster implementation of the Wilcoxon Rank Sum Test,
 ## (default method for FindMarkers) please install the presto package
@@ -494,10 +490,9 @@ print(dot)</code></pre>
 </div>
 <div id="tentative-marker-based-annotation" class="section level2">
 <h2>Tentative marker-based annotation</h2>
-<p>Annotations are assigned only after inspecting the cluster marker
-table and canonical marker dot plot. Labels are broad and provisional:
-cluster 3 expresses MS4A1 and CD79A; clusters 1 and 5 express
-CD14/S100A8 and FCGR3A/MS4A7 respectively; cluster 6 expresses
+<p>I assigned broad, provisional labels after inspecting the marker
+table and dot plot: cluster 3 expresses MS4A1 and CD79A; clusters 1 and
+5 express CD14/S100A8 and FCGR3A/MS4A7 respectively; cluster 6 expresses
 GNLY/NKG7, cluster 7 FCER1A, and cluster 8 PPBP/ITGA2B. T-cell labels
 are supported by CD3D together with CCR7, IL7R or CD8A.</p>
 <pre class="r"><code>cluster_labels &lt;- c(&#39;0&#39;=&#39;CCR7+ T cells&#39;, &#39;1&#39;=&#39;CD14+ monocytes&#39;, &#39;2&#39;=&#39;IL7R+ T cells&#39;, &#39;3&#39;=&#39;B cells&#39;, &#39;4&#39;=&#39;CD8+ T cells&#39;, &#39;5&#39;=&#39;FCGR3A+ monocytes&#39;, &#39;6&#39;=&#39;NK cells&#39;, &#39;7&#39;=&#39;Dendritic cells&#39;, &#39;8&#39;=&#39;Platelets&#39;)
@@ -524,10 +519,9 @@ write.csv(as.data.frame(table(cluster=Idents(pbmc),cell_type=pbmc$cell_type)), &
 </div>
 <div id="reproducibility-and-limitations" class="section level2">
 <h2>Reproducibility and limitations</h2>
-<p>The matrix is a filtered 10x dataset; this workflow does not process
-FASTQs. QC thresholds and clustering choices affect results, and cell
-labels are provisional. A single sample cannot support population-level
-or donor-level inference.</p>
+<p>The input is a filtered 10x matrix rather than raw FASTQs. QC and
+clustering choices affect the results, and the labels have not been
+independently validated.</p>
 <pre class="r"><code>writeLines(capture.output(sessionInfo()), &#39;results/seurat/sessionInfo.txt&#39;)
 sessionInfo()</code></pre>
 <pre><code>## R version 4.3.2 (2023-10-31 ucrt)
